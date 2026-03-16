@@ -4963,7 +4963,7 @@ out:
 	return rz_strbuf_drain(buf);
 }
 
-RZ_IPI RzCmdStatus rz_core_bin_plugin_print(const RzBinPlugin *bp, RzCmdStateOutput *state) {
+RZ_API RzCmdStatus rz_core_bin_plugin_print(const RzBinPlugin *bp, RzCmdStateOutput *state) {
 	rz_return_val_if_fail(bp && state, RZ_CMD_STATUS_ERROR);
 
 	rz_cmd_state_output_set_columnsf(state, "sssss", "name", "license", "author", "description", "version");
@@ -5088,6 +5088,26 @@ RZ_API RzCmdStatus rz_core_bin_plugins_print(RzBin *bin, RzCmdStateOutput *state
 	rz_iterator_free(iter);
 	rz_cmd_state_output_array_end(state);
 	return RZ_CMD_STATUS_OK;
+}
+
+RZ_API bool rz_core_bin_compatible_plugins_print(RZ_NONNULL RzCore *core, RZ_NONNULL RzBinFile *bf, RZ_NONNULL RzCmdStateOutput *state) {
+	rz_return_val_if_fail(core && bf && state, false);
+
+	RzPVector *compatible_plugins = rz_bin_get_compatible_binplugins_by_buffer(core->bin, bf->buf);
+	if (!compatible_plugins) {
+		return false;
+	}
+
+	rz_cmd_state_output_array_start(state);
+	void **it;
+	rz_pvector_foreach (compatible_plugins, it) {
+		RzBinPlugin *plugin = *it;
+		rz_core_bin_plugin_print(plugin, state);
+	}
+	rz_cmd_state_output_array_end(state);
+
+	rz_pvector_free(compatible_plugins);
+	return true;
 }
 
 RZ_API bool rz_core_bin_dwarf_print(RZ_NONNULL RzCore *core, RZ_NONNULL RzBinFile *bf, RZ_NONNULL RzCmdStateOutput *state) {

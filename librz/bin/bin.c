@@ -382,16 +382,16 @@ static RZ_OWN RzStrBuf *join_plugin_names(const RzPVector /*<char *>*/ *plugin_n
 }
 
 /**
- * \brief Iterates through the registered bin plugins and selects one which can open the file contained in \p buf.
+ * \brief Iterates through the registered bin plugins and returns all which can open the file contained in \p buf.
  *
  * \param bin bin context.
  * \param buf buffer holding the contents of an input file.
- * \return returns a pointer to a `RzBinPlugin` of a compatible plugin (if found), NULL otherwise.
+ * \return returns a pointer to a `RzPVector` of `RzBinPlugin` pointers (compatible plugins), NULL on error or if none found.
  */
-RZ_API RzBinPlugin *rz_bin_get_binplugin_by_buffer(RzBin *bin, RzBuffer *buf) {
+RZ_API RZ_OWN RzPVector /*<RzBinPlugin *>*/ *rz_bin_get_compatible_binplugins_by_buffer(RzBin *bin, RzBuffer *buf) {
 	rz_return_val_if_fail(bin && buf, NULL);
 
-	RzPVector /*<char *>*/ *compatible_plugins = rz_pvector_new((RzPVectorFree)free);
+	RzPVector /*<RzBinPlugin *>*/ *compatible_plugins = rz_pvector_new(NULL);
 	if (!compatible_plugins) {
 		return NULL;
 	}
@@ -402,7 +402,7 @@ RZ_API RzBinPlugin *rz_bin_get_binplugin_by_buffer(RzBin *bin, RzBuffer *buf) {
 	}
 	// Iterate all plugins and save compatible plugins to `compatible_plugins`
 	char **key;
-	rz_iterator_foreach(it, key) {
+	rz_iterator_foreach (it, key) {
 		bool found = false;
 		RzBinPlugin *plugin = (RzBinPlugin *)ht_sp_find(bin->plugins, *key, &found);
 		if (!found) {
@@ -410,7 +410,7 @@ RZ_API RzBinPlugin *rz_bin_get_binplugin_by_buffer(RzBin *bin, RzBuffer *buf) {
 			continue;
 		}
 		if (plugin->check_buffer && plugin->check_buffer(buf)) {
-			rz_pvector_push(compatible_plugins, rz_str_dup(*key));
+			rz_pvector_push(compatible_plugins, plugin);
 		}
 	}
 	rz_iterator_free(it);
@@ -419,14 +419,41 @@ RZ_API RzBinPlugin *rz_bin_get_binplugin_by_buffer(RzBin *bin, RzBuffer *buf) {
 		rz_pvector_free(compatible_plugins);
 		return NULL;
 	}
-	const char *default_plugin = rz_pvector_at(compatible_plugins, 0);
-	if (rz_pvector_len(compatible_plugins) > 1) {
-		RzStrBuf *compatible_plugin_list = join_plugin_names(compatible_plugins);
-		RZ_LOG_WARN("The input file can be opened by multiple binary plugins (%s). The '%s' plugin will be used by default.\n",
-			compatible_plugin_list ? rz_strbuf_get(compatible_plugin_list) : "", default_plugin);
-		rz_strbuf_free(compatible_plugin_list);
+	return compatible_plugins;
+}
+
+/**
+ * \brief Iterates through the registered bin plugins and selects one which can open the file contained in \p buf.
+ *
+ * \param bin bin context.
+ * \param buf buffer holding the contents of an input file.
+ * \return returns a pointer to a `RzBinPlugin` of a compatible plugin (if found), NULL otherwise.
+ */
+RZ_API RzBinPlugin *rz_bin_get_binplugin_by_buffer(RzBin *bin, RzBuffer *buf) {
+	rz_return_val_if_fail(bin && buf, NULL);
+
+	RzPVector *compatible_plugins = rz_bin_get_compatible_binplugins_by_buffer(bin, buf);
+	if (!compatible_plugins) {
+		return NULL;
 	}
-	RzBinPlugin *result = (RzBinPlugin *)ht_sp_find(bin->plugins, default_plugin, NULL);
+
+	RzBinPlugin *result = rz_pvector_at(compatible_plugins, 0);
+	if (rz_pvector_len(compatible_plugins) > 1) {
+		RzPVector *plugin_names = rz_pvector_new((RzPVectorFree)free);
+		if (plugin_names) {
+			void **it;
+			rz_pvector_foreach (compatible_plugins, it) {
+				RzBinPlugin *p = *it;
+				rz_pvector_push(plugin_names, rz_str_dup(p->name));
+			}
+			RzStrBuf *compatible_plugin_list = join_plugin_names(plugin_names);
+			RZ_LOG_WARN("The input file can be opened by multiple binary plugins (%s). The '%s' plugin will be used by default.\n",
+				compatible_plugin_list ? rz_strbuf_get(compatible_plugin_list) : "", result->name);
+			rz_strbuf_free(compatible_plugin_list);
+			rz_pvector_free(plugin_names);
+		}
+	}
+
 	rz_pvector_free(compatible_plugins);
 	return result;
 }

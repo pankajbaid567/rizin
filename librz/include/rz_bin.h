@@ -81,6 +81,7 @@ RZ_LIB_VERSION_HEADER(rz_bin);
 #define RZ_BIN_REQ_CLASSES_SOURCES  0x400000000
 #define RZ_BIN_REQ_BASEFIND         0x800000000
 #define RZ_BIN_REQ_DEBUGINFOD       0x1000000000
+#define RZ_BIN_REQ_COMPATIBLEPLUGINS 0x2000000000
 
 /* RzBinSymbol->method_flags : */
 #define RZ_BIN_METH_CLASS                 0x0000000000000001L
@@ -985,6 +986,7 @@ RZ_API bool rz_bin_xtr_plugin_add(RzBin *bin, RZ_NONNULL RzBinXtrPlugin *plugin)
 RZ_API bool rz_bin_xtr_plugin_del(RzBin *bin, RZ_NONNULL RzBinXtrPlugin *plugin);
 RZ_API bool rz_bin_list_plugin(RzBin *bin, const char *name, PJ *pj, int json);
 RZ_API RzBinPlugin *rz_bin_get_binplugin_by_buffer(RzBin *bin, RzBuffer *buf);
+RZ_API RZ_OWN RzPVector /*<RzBinPlugin *>*/ *rz_bin_get_compatible_binplugins_by_buffer(RzBin *bin, RzBuffer *buf);
 RZ_API const RzBinPlugin *rz_bin_plugin_get(RZ_NONNULL RzBin *bin, RZ_NONNULL const char *name);
 RZ_API const RzBinXtrPlugin *rz_bin_xtrplugin_get(RZ_NONNULL RzBin *bin, RZ_NONNULL const char *name);
 RZ_API void rz_bin_force_plugin(RzBin *bin, const char *pname);

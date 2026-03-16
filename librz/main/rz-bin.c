@@ -1002,15 +1002,44 @@ RZ_API int rz_main_rz_bin(int argc, const char **argv) {
 		if (opt.ind < argc) {
 			plugin_name = argv[opt.ind];
 		}
-		PJ *pj = pj_new();
-		if (!pj) {
-			rz_core_fini(&core);
-			return 1;
-		}
-		__listPlugins(bin, plugin_name, pj, out_mode);
-		if (out_mode == RZ_MODE_JSON) {
-			rz_cons_println(pj_string(pj));
-			rz_cons_flush();
+		if (plugin_name && !strcmp(plugin_name, ".")) {
+			if (opt.ind + 1 < argc) {
+				const char *filename = argv[opt.ind + 1];
+				RzBuffer *buf = rz_buf_new_file(filename, 0, 0);
+				if (buf) {
+					RzPVector *plugins = rz_bin_get_compatible_binplugins_by_buffer(bin, buf);
+					if (plugins) {
+						RzCmdStateOutput st;
+						rz_cmd_state_output_init(&st, rad2outputmode(out_mode), NULL);
+						rz_cmd_state_output_array_start(&st);
+						void **it;
+						rz_pvector_foreach (plugins, it) {
+							RzBinPlugin *p = *it;
+							rz_core_bin_plugin_print(p, &st);
+						}
+						rz_cmd_state_output_array_end(&st);
+						rz_cmd_state_output_print(&st);
+						rz_cmd_state_output_fini(&st);
+						rz_cons_flush();
+						rz_pvector_free(plugins);
+					}
+					rz_buf_free(buf);
+				}
+			} else {
+				eprintf("Missing file for -L.\n");
+			}
+		} else {
+			PJ *pj = pj_new();
+			if (!pj) {
+				rz_core_fini(&core);
+				return 1;
+			}
+			__listPlugins(bin, plugin_name, pj, out_mode);
+			if (out_mode == RZ_MODE_JSON) {
+				rz_cons_println(pj_string(pj));
+				rz_cons_flush();
+			}
+			pj_free(pj);
 		}
 		rz_core_fini(&core);
 		return 0;

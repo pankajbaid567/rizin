@@ -1731,6 +1731,8 @@ RZ_IPI RzCmdStatus rz_cmd_info_query_handler(RzCore *core, int argc, const char 
 RZ_IPI RzCmdStatus rz_cmd_info_libs_handler(RzCore *core, int argc, const char **argv, RzCmdStateOutput *state);
 // "iL"
 RZ_IPI RzCmdStatus rz_cmd_info_plugins_handler(RzCore *core, int argc, const char **argv, RzCmdStateOutput *state);
+// "iL."
+RZ_IPI RzCmdStatus rz_cmd_info_plugins_compatible_handler(RzCore *core, int argc, const char **argv, RzCmdStateOutput *state);
 // "im"
 RZ_IPI RzCmdStatus rz_cmd_info_memory_handler(RzCore *core, int argc, const char **argv, RzCmdStateOutput *state);
 // "iM"

@@ -286,6 +286,16 @@ commands:
       - name: plugin
         type: RZ_CMD_ARG_TYPE_STRING
         optional: true
+  - name: iL.
+    cname: cmd_info_plugins_compatible
+    summary: List compatible binary plugins for the current file
+    type: RZ_CMD_DESC_TYPE_ARGV_STATE
+    modes:
+      - RZ_OUTPUT_MODE_STANDARD
+      - RZ_OUTPUT_MODE_TABLE
+      - RZ_OUTPUT_MODE_JSON
+      - RZ_OUTPUT_MODE_QUIET
+    args: []
   - name: im
     cname: cmd_info_memory
     summary: Show info about predefined memory allocation
